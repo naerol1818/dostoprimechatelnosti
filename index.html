@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Достопримечательности — тренажёр</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--text:#1a1a1a;--muted:#666;--accent:#2e6df6;--ok:#2e9e5b;--bad:#d64545;--border:#e2e5ea}
+  [data-theme="dark"]{--bg:#14161a;--card:#1e2127;--text:#f0f0f0;--muted:#9aa0a6;--accent:#5b8cff;--ok:#3fbf74;--bad:#ff6b6b;--border:#2c3038}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background .3s,color .3s}
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10;flex-wrap:wrap;gap:8px}
+  h1{font-size:18px;font-weight:700}
+  .nav{display:flex;gap:8px}
+  .nav button{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-size:14px}
+  .nav button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .theme-btn{background:transparent;border:1px solid var(--border);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:14px;color:var(--text)}
+  main{padding:20px;max-width:1100px;margin:0 auto}
+  .catalog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;transition:transform .15s}
+  .card:hover{transform:translateY(-2px)}
+  .card img{width:100%;height:160px;object-fit:cover;display:block;background:#ddd}
+  .card-body{padding:12px}
+  .card-title{font-size:14px;font-weight:600;margin-bottom:6px}
+  .card-desc{font-size:12px;color:var(--muted);line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .search{width:100%;padding:10px 14px;margin-bottom:16px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:14px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .modal.open{display:flex}
+  .modal-inner{background:var(--card);border-radius:14px;max-width:700px;width:100%;max-height:90vh;overflow:auto;padding:20px}
+  .modal-inner img{width:100%;border-radius:10px;margin-bottom:14px;display:block}
+  .modal-inner h2{font-size:20px;margin-bottom:10px}
+  .modal-inner p{font-size:14px;line-height:1.6;color:var(--muted)}
+  .close{float:right;background:none;border:none;font-size:24px;cursor:pointer;color:var(--muted)}
+  .quiz-wrap{max-width:700px;margin:0 auto;text-align:center}
+  .progress{font-size:14px;color:var(--muted);margin-bottom:12px}
+  .quiz-img{width:100%;max-height:340px;object-fit:cover;border-radius:12px;margin-bottom:18px;background:#ddd}
+  .options{display:flex;flex-direction:column;gap:10px}
+  .option{padding:14px;border-radius:10px;border:2px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;text-align:left;font-size:14px;line-height:1.4;transition:all .2s}
+  .option:hover{border-color:var(--accent)}
+  .option.correct{border-color:var(--ok);background:rgba(46,158,91,.12)}
+  .option.wrong{border-color:var(--bad);background:rgba(214,69,69,.12)}
+  .option:disabled{cursor:default;opacity:.85}
+  .hint-btn{margin-top:12px;padding:8px 16px;border-radius:8px;border:1px dashed var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:13px}
+  .hint-btn:hover{border-color:var(--accent);color:var(--accent)}
+  .hint-text{margin-top:8px;font-size:13px;color:var(--accent);font-style:italic}
+  .reset{margin-top:16px;padding:10px 18px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer}
+  .hidden{display:none!important}
+  .empty{text-align:center;color:var(--muted);padding:40px}
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;text-align:center}
+  .stat-num{font-size:28px;font-weight:700;color:var(--accent)}
+  .stat-label{font-size:13px;color:var(--muted);margin-top:6px}
+  .stat-card.ok .stat-num{color:var(--ok)}
+  .stat-card.bad .stat-num{color:var(--bad)}
+  .bar{height:10px;border-radius:5px;background:var(--border);overflow:hidden;margin-top:10px}
+  .bar-fill{height:100%;background:var(--ok);transition:width .4s}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏛️ Достопримечательности</h1>
+  <div class="nav">
+    <button id="btnCatalog" class="active">Каталог</button>
+    <button id="btnQuiz">Сопоставление</button>
+    <button id="btnStats">Статистика</button>
+  </div>
+  <button class="theme-btn" id="themeBtn">🌙</button>
+</header>
+<main>
+  <section id="catalogSection">
+    <input class="search" id="search" placeholder="Поиск по названию или описанию…">
+    <div class="catalog-grid" id="catalogGrid"></div>
+  </section>
+  <section id="quizSection" class="hidden">
+    <div class="quiz-wrap">
+      <div class="progress" id="progress"></div>
+      <img class="quiz-img" id="quizImg" alt="">
+      <button class="hint-btn" id="hintBtn">💡 Показать подсказку</button>
+      <div class="hint-text hidden" id="hintText"></div>
+      <div class="options" id="options" style="margin-top:14px"></div>
+      <button class="reset" id="resetBtn">Сбросить прогресс</button>
+    </div>
+  </section>
+  <section id="statsSection" class="hidden">
+    <div class="stats-grid" id="statsGrid"></div>
+    <div style="text-align:center;margin-top:20px">
+      <button class="reset" id="resetStats">Сбросить статистику</button>
+    </div>
+  </section>
+</main>
+<div class="modal" id="modal">
+  <div class="modal-inner">
+    <button class="close" id="closeModal">×</button>
+    <img id="modalImg" alt="">
+    <h2 id="modalTitle"></h2>
+    <p id="modalDesc"></p>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+const DATA = window.DATA || [];
+const $ = s => document.querySelector(s);
+const shuffle = a => a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+
+/* ---------- ТЕМА ---------- */
+const st = localStorage.getItem('theme') || 'light';
+document.documentElement.setAttribute('data-theme', st);
+$('#themeBtn').textContent = st === 'dark' ? '☀️' : '🌙';
+$('#themeBtn').onclick = () => {
+  const n = document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme', n);
+  localStorage.setItem('theme', n);
+  $('#themeBtn').textContent = n === 'dark' ? '☀️' : '🌙';
+};
+
+/* ---------- СТАТИСТИКА ---------- */
+function loadStats(){
+  try { return JSON.parse(localStorage.getItem('quizStats') || '{"correct":0,"wrong":0,"streak":0,"bestStreak":0}'); }
+  catch { return {correct:0, wrong:0, streak:0, bestStreak:0}; }
+}
+function saveStats(s){ localStorage.setItem('quizStats', JSON.stringify(s)); }
+const loadDone = () => { try{return JSON.parse(localStorage.getItem('quizDone')||'[]')}catch{return[]} };
+const saveDone = a => localStorage.setItem('quizDone', JSON.stringify(a));
+
+/* ---------- КАТАЛОГ ---------- */
+const PLACEHOLDER = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='160'><rect width='240' height='160' fill='%23ddd'/><text x='50%25' y='50%25' font-size='14' text-anchor='middle' fill='%23999'>нет фото</text></svg>";
+function renderCatalog(filter=''){
+  const grid = $('#catalogGrid');
+  if(!DATA.length){ grid.innerHTML = '<div class="empty">Нет данных. Добавь записи в data.js</div>'; return; }
+  const q = filter.trim().toLowerCase();
+  const list = DATA.filter(d => !q || d.title.toLowerCase().includes(q) || d.desc.toLowerCase().includes(q));
+  grid.innerHTML = list.map(d => `
+    <div class="card" data-id="${d.id}">
+      <img src="${d.image}" alt="${d.title}" loading="lazy" onerror="this.onerror=null;this.src='${PLACEHOLDER}'">
+      <div class="card-body"><div class="card-title">${d.title}</div><div class="card-desc">${d.desc}</div></div>
+    </div>`).join('');
+  grid.querySelectorAll('.card').forEach(c => c.onclick = () => openModal(+c.dataset.id));
+}
+$('#search').oninput = e => renderCatalog(e.target.value);
+
+/* ---------- МОДАЛКА ---------- */
+function openModal(id){ const d = DATA.find(x=>x.id===id); if(!d) return;
+  $('#modalImg').src=d.image; $('#modalTitle').textContent=d.title; $('#modalDesc').textContent=d.desc;
+  $('#modal').classList.add('open'); }
+$('#closeModal').onclick = () => $('#modal').classList.remove('open');
+$('#modal').onclick = e => { if(e.target.id==='modal') $('#modal').classList.remove('open'); };
+
+/* ---------- ТРЕНАЖЁР ---------- */
+let queue=[], current=null, answered=false;
+function startQuiz(){
+  if(!DATA.length) return;
+  let done = loadDone();
+  queue = DATA.filter(d=>!done.includes(d.id));
+  if(!queue.length){ localStorage.removeItem('quizDone'); queue=[...DATA]; }
+  queue = shuffle(queue);
+  nextQ();
+}
+function nextQ(){
+  if(!queue.length){
+    $('#progress').textContent='🎉 Все пройдены!';
+    $('#quizImg').style.display='none';
+    $('#options').innerHTML='';
+    $('#hintBtn').classList.add('hidden');
+    $('#hintText').classList.add('hidden');
+    return;
+  }
+  current = queue.pop(); answered=false;
+  const done = loadDone();
+  $('#progress').textContent = `Пройдено: ${done.length} из ${DATA.length}`;
+  $('#quizImg').style.display='block'; $('#quizImg').src=current.image; $('#quizImg').alt=current.title;
+  $('#hintBtn').classList.remove('hidden');
+  $('#hintText').classList.add('hidden');
+  $('#hintText').textContent = '';
+  const others = shuffle(DATA.filter(d=>d.id!==current.id)).slice(0,3);
+  const opts = shuffle([current, ...others]);
+  $('#options').innerHTML = opts.map(o=>`<button class="option" data-id="${o.id}">${o.desc}</button>`).join('');
+  $('#options').querySelectorAll('.option').forEach(b=>b.onclick=()=>answer(b,+b.dataset.id));
+}
+function answer(btn, id){
+  if(answered) return; answered=true;
+  const bs = document.querySelectorAll('.option'); bs.forEach(b=>b.disabled=true);
+  const ok = id === current.id;
+  bs.forEach(b=>{ if(+b.dataset.id===current.id) b.classList.add('correct'); });
+  if(!ok) btn.classList.add('wrong');
+  const stats = loadStats();
+  if(ok){ stats.correct++; stats.streak++; if(stats.streak>stats.bestStreak) stats.bestStreak=stats.streak; }
+  else { stats.wrong++; stats.streak=0; }
+  saveStats(stats);
+  const done = loadDone();
+  if(!done.includes(current.id)){ done.push(current.id); saveDone(done); }
+  $('#progress').textContent = `Пройдено: ${done.length} из ${DATA.length}`;
+  setTimeout(nextQ, ok?1200:1900);
+}
+$('#hintBtn').onclick = () => {
+  if(!current) return;
+  $('#hintText').textContent = 'Подсказка: ' + current.title;
+  $('#hintText').classList.remove('hidden');
+};
+$('#resetBtn').onclick = () => { if(confirm('Сбросить прогресс?')){ localStorage.removeItem('quizDone'); startQuiz(); } };
+
+/* ---------- СТАТИСТИКА (ВКЛАДКА) ---------- */
+function renderStats(){
+  const s = loadStats();
+  const total = s.correct + s.wrong;
+  const pct = total ? Math.round(s.correct/total*100) : 0;
+  const done = loadDone();
+  $('#statsGrid').innerHTML = `
+    <div class="stat-card"><div class="stat-num">${DATA.length}</div><div class="stat-label">Всего карточек</div></div>
+    <div class="stat-card"><div class="stat-num">${done.length}</div><div class="stat-label">Пройдено</div></div>
+    <div class="stat-card ok"><div class="stat-num">${s.correct}</div><div class="stat-label">Правильных</div></div>
+    <div class="stat-card bad"><div class="stat-num">${s.wrong}</div><div class="stat-label">Неправильных</div></div>
+    <div class="stat-card"><div class="stat-num">${pct}%</div><div class="stat-label">Процент правильных</div><div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div></div>
+    <div class="stat-card"><div class="stat-num">${s.bestStreak}</div><div class="stat-label">Лучшая серия</div></div>
+  `;
+}
+$('#resetStats').onclick = () => { if(confirm('Сбросить статистику?')){ localStorage.removeItem('quizStats'); renderStats(); } };
+
+/* ---------- НАВИГАЦИЯ ---------- */
+function switchTab(tab){
+  $('#btnCatalog').classList.toggle('active', tab==='catalog');
+  $('#btnQuiz').classList.toggle('active', tab==='quiz');
+  $('#btnStats').classList.toggle('active', tab==='stats');
+  $('#catalogSection').classList.toggle('hidden', tab!=='catalog');
+  $('#quizSection').classList.toggle('hidden', tab!=='quiz');
+  $('#statsSection').classList.toggle('hidden', tab!=='stats');
+  if(tab==='quiz') startQuiz();
+  if(tab==='stats') renderStats();
+}
+$('#btnCatalog').onclick = () => switchTab('catalog');
+$('#btnQuiz').onclick = () => switchTab('quiz');
+$('#btnStats').onclick = () => switchTab('stats');
+
+renderCatalog();
+</script>
+</body>
+</html>
